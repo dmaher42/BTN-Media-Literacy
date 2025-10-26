@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Operation: Media Literacy</title>
+  <style>
+    /* Offline-first: no external fonts */
+    :root {
+      --bg-color: #0a0a0a;
+      --panel-color: #1a1a1a;
+      --text-color: #e0e0e0;
+      --primary-color: #00ffff;
+      --secondary-color: #ff00ff;
+      --accent-color: #ffff00;
+      --border-color: #333;
+      --ok:#34d399; --warn:#f59e0b; --error:#ef4444;
+    }
+    *{box-sizing:border-box}
+    body {font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow-x: hidden;}
+    .mission-container { width: 92%; max-width: 920px; border: 2px solid var(--primary-color); background-color: var(--panel-color); box-shadow: 0 0 20px rgba(0,255,255,.35); position: relative; border-radius: 14px; overflow: hidden; }
+    .mission-header { background-color: #0c0c0c; padding: 16px 20px; border-bottom: 2px solid var(--primary-color); position: sticky; top:0; z-index: 10; display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap }
+    .mission-header h1 { font-size: clamp(1.2rem, 1rem + 1.2vw, 1.8rem); color: var(--primary-color); margin: 0; text-shadow: 0 0 10px var(--primary-color); letter-spacing:.5px }
+    .timer { font-variant: tabular-nums; font-weight: 800; color: var(--accent-color); }
+
+    .content { padding: 18px 20px; }
+    .content-section { display: none; animation: fadeIn .4s } .content-section.active { display: block; }
+    @keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+
+    h2 { color: var(--secondary-color); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-top:0 }
+    h3 { color: var(--primary-color); margin-bottom:8px }
+    p, li { line-height: 1.6 }
+    a { color: var(--accent-color); text-decoration: none; font-weight: 700 }
+    a:hover { text-decoration: underline }
+
+    textarea, input[type="text"], input[type="url"], select { width: 100%; background-color: #0a0a0a; border: 1px solid var(--border-color); color: var(--text-color); padding: 10px; font-size: 1rem; border-radius: 10px; min-height: 72px; resize: vertical }
+    input[type="text"].inline, select.inline { width: 220px; display:inline-block; min-height:unset; margin:4px 2px }
+    label{display:block; font-size:.95rem; color:#bfc7d6; margin:6px 0}
+
+    .task-box { background-color: #1e1e1e; border-left: 4px solid var(--primary-color); padding: 14px; margin: 18px 0; border-radius: 10px }
+    .team-member { border: 1px solid var(--border-color); padding: 12px; margin-bottom: 12px; background-color: rgba(0,255,255,0.05); border-radius: 10px }
+
+    .navigation { padding: 16px 20px; text-align: center; border-top: 2px solid var(--primary-color); background:#0c0c0c; position: sticky; bottom:0; z-index:10 }
+    .nav-button { background-color: var(--primary-color); color: #061112; border: none; padding: 12px 24px; font-weight: 800; cursor: pointer; border-radius: 10px; margin: 0 8px; transition: transform .15s }
+    .nav-button:hover { transform: translateY(-1px) }
+    .nav-button:disabled { background-color: #445; color:#99a; cursor:not-allowed; transform:none }
+    .check-button { background-color: var(--secondary-color); color: #fff; border: none; padding: 10px 18px; font-weight: 700; cursor: pointer; border-radius: 10px; margin-top: 10px; transition: transform .15s }
+    .check-button:hover { transform: translateY(-1px); filter: brightness(1.2); }
+    .feedback { font-size: .9rem; margin-left: 10px; font-weight: 700; }
+
+    .progress { height: 10px; background: #0d0f12; border:1px solid #2a2f3a; border-radius:999px; overflow:hidden; margin:8px 20px 0 }
+    .progress>span { display:block; height:100%; background: linear-gradient(90deg, var(--primary-color), var(--secondary-color)); width:0% }
+    .status { font-size: .85rem; opacity: .85; margin: 0 20px 10px }
+
+    .mission-complete { text-align: center; color: var(--accent-color); font-size: 2rem; animation: pulse 1.5s infinite; padding: 24px 10px }
+    @keyframes pulse { 0% { text-shadow: 0 0 10px var(--accent-color); } 50% { text-shadow: 0 0 26px var(--accent-color),0 0 46px var(--accent-color);} 100% { text-shadow: 0 0 10px var(--accent-color);} }
+
+    .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
+    .pill { display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; background:#121212; border:1px solid #2a2a2a; color:#cbd5e1; font-size:.85rem }
+
+    .toast{position:fixed; right:16px; bottom:16px; background:#0f172a; color:#e5e7eb; padding:10px 14px; border-radius:12px; border:1px solid #334155; box-shadow:0 8px 28px rgba(0,0,0,.45); opacity:0; transform:translateY(10px); transition:all .25s}
+    .toast.show{opacity:1; transform:translateY(0)}
+
+    .export { padding: 16px 20px; }
+  </style>
+</head>
+<body>
+  <div class="mission-container" role="main">
+    <header class="mission-header" aria-label="Lesson header and controls">
+      <h1>OPERATION: MEDIA LITERACY</h1>
+      <div class="row">
+        <span class="pill" aria-live="polite">⏱ Time <strong id="timer">15:00</strong></span>
+        <button id="startPause" class="nav-button" aria-pressed="false">Start</button>
+        <button id="resetTimer" class="nav-button" style="background:#2a2a2a;color:#d9e3f0">Reset</button>
+      </div>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Completion progress"><span id="progress" style="width:0%"></span></div>
+      <div class="status" id="statusText">Click "Accept Mission" to begin.</div>
+    </header>
+
+    <main id="mission-content" class="content">
+      <!-- 1. Briefing -->
+      <section id="briefing" class="content-section active" tabindex="-1">
+        <h2>YOUR MISSION BRIEFING</h2>
+        <p>Welcome, Rookie Detective. You’ve been assigned to the <strong>Digital Detective Task Force</strong>. Your mission: help our specialists uncover the truth behind the digital world. Fake images, mysterious algorithms, and hidden propaganda are on the loose. You have <strong>15 minutes</strong>.</p>
+        <div class="task-box">
+          <h3>THE DIGITAL DETECTIVE TASK FORCE</h3>
+          <div class="team-member"><strong>“Source” Sarah — The Source Sleuth</strong><br><em>Motto: “Trust, but verify.”</em></div>
+          <div class="team-member"><strong>“Algo” Alex — The Algorithm Analyst</strong><br><em>Motto: “Let’s reveal the pattern.”</em></div>
+          <div class="team-member"><strong>“Sloppy” Sam — The Slopaganda Spotter</strong><br><em>Motto: “If it looks like slop…”</em></div>
+          <div class="team-member"><strong>“Indy” Imani — The Independent Investigator</strong><br><em>Motto: “Every story deserves a voice.”</em></div>
+        </div>
+      </section>
+
+      <!-- 2. Case 1 -->
+      <section id="case1" class="content-section" tabindex="-1">
+        <h2>CASE FILE #01: THE AI OVERVIEW ANOMALY</h2>
+        <h3>Briefing from “Source” Sarah</h3>
+        <p>Is an AI Overview always reliable? <strong>TRUE or FALSE</strong>. Use evidence from BTN to justify.</p>
+        <label for="case1-answer">Your verdict & evidence</label>
+        <textarea id="case1-answer" placeholder="e.g., FALSE — BTN showed AI overviews can be inaccurate; cross‑check with primary sources and multiple reputable sites."></textarea>
+        <div class="row">
+            <button id="checkCase1" class="check-button">Check My Understanding</button>
+            <span id="case1-feedback" class="feedback"></span>
+        </div>
+      </section>
+
+      <!-- 3. Case 2 -->
+      <section id="case2" class="content-section" tabindex="-1">
+        <h2>CASE FILE #02: THE ALGORITHM ENIGMA</h2>
+        <h3>Briefing from “Algo” Alex</h3>
+        <p>Complete the profile to explain how algorithms shape feeds and echo chambers.</p>
+        <div class="task-box">
+          <ol>
+            <li>An algorithm is <input aria-label="definition of algorithm" type="text" id="algo1" class="inline" placeholder="…">, like a <input aria-label="analogy" type="text" id="algo2" class="inline" placeholder="recipe / steps">.</li>
+            <li>Social media uses it to <input aria-label="platform use" type="text" id="algo3" class="inline" placeholder="rank/guess what you’ll click">, which can lead to <input aria-label="effect" type="text" id="algo4" class="inline" placeholder="echo chambers">.</li>
+            <li>An “echo chamber” is <input aria-label="echo chamber def" type="text" id="algo5" class="inline" placeholder="only similar views">, and it can cause <input aria-label="echo chamber impact" type="text" id="algo6" class="inline" placeholder="confirmation bias/narrow views">.</li>
+          </ol>
+          <div class="row">
+            <button id="checkCase2" class="check-button">Check My Understanding</button>
+            <span id="case2-feedback" class="feedback"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Case 3 -->
+      <section id="case3" class="content-section" tabindex="-1">
+        <h2>CASE FILE #03: THE SLOPAGANDA THREAT</h2>
+        <h3>Briefing from “Sloppy” Sam</h3>
+        <p>Match each term to its definition (A, B, or C), then explain why slopaganda is harmful.</p>
+        <div class="task-box">
+          <ol>
+            <li><strong>Slopaganda</strong> is: 
+              <select id="slop1" aria-label="slopaganda choice" class="inline"><option value="">Choose…</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select> (A, B, or C)
+            </li>
+            <li><strong>Propaganda</strong> is: 
+              <select id="slop2" aria-label="propaganda choice" class="inline"><option value="">Choose…</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select> (A, B, or C)
+            </li>
+            <li><strong>AI Slop</strong> is: 
+              <select id="slop3" aria-label="ai slop choice" class="inline"><option value="">Choose…</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select> (A, B, or C)
+            </li>
+          </ol>
+          <p><em>A: Low‑quality media made using AI.</em><br/>
+             <em>B: A combination of AI slop and propaganda.</em><br/>
+             <em>C: Biased communication designed to influence people.</em></p>
+          <div class="row" style="margin-top:8px">
+            <button id="checkCase3" class="nav-button" style="background:#2a2a2a;color:#d9e3f0">Check matches</button>
+            <span id="case3Result" class="status"></span>
+          </div>
+          <label for="case3-analysis" style="margin-top: 15px; display: block;">Why can slopaganda be especially dangerous for democracy?</label>
+          <textarea id="case3-analysis" placeholder="e.g., Easy mass‑production + targeted distribution via algorithms amplifies manipulation and confirmation bias."></textarea>
+          <div class="row">
+            <button id="checkCase3Analysis" class="check-button">Check My Understanding</button>
+            <span id="case3-analysis-feedback" class="feedback"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Case 4 -->
+      <section id="case4" class="content-section" tabindex="-1">
+        <h2>CASE FILE #04: THE INDEPENDENT VOICE</h2>
+        <h3>Briefing from “Indy” Imani</h3>
+        <ol>
+          <li>
+            <label for="case4-q1">Why did Abbie start her media company “Her Way”?</label>
+            <textarea id="case4-q1" placeholder="e.g., to address lack of coverage of women’s sport; create youth‑led reporting."></textarea>
+          </li>
+          <li>
+            <label for="case4-q2">One challenge Abbie faced as a young journalist?</label>
+            <textarea id="case4-q2" placeholder="e.g., not always taken seriously despite experience; access to events, etc."></textarea>
+          </li>
+        </ol>
+        <div class="row">
+            <button id="checkCase4" class="check-button">Check My Understanding</button>
+            <span id="case4-feedback" class="feedback"></span>
+        </div>
+      </section>
+
+      <!-- 6. Debrief -->
+      <section id="debrief" class="content-section" tabindex="-1">
+        <h2>FINAL DEBRIEFING</h2>
+        <p>What is the single most important thing you learned today about media literacy, and how will you apply it?</p>
+        <label for="final-answer">Your final answer</label>
+        <textarea id="final-answer" placeholder="2–4 sentences…"></textarea>
+        <div class="row">
+            <button id="checkDebrief" class="check-button">Check My Understanding</button>
+            <span id="debrief-feedback" class="feedback"></span>
+        </div>
+      </section>
+
+      <!-- 7. Complete -->
+      <section id="complete" class="content-section" tabindex="-1">
+        <div class="mission-complete">
+          <p>MISSION COMPLETE</p>
+          <p style="font-size:.9rem;color:#cbd5e1">Welcome to the Digital Detective Task Force!</p>
+        </div>
+        <div class="export">
+          <div class="row">
+            <button class="nav-button" id="exportTXT">Export TXT</button>
+            <button class="nav-button" id="exportJSON">Export JSON</button>
+            <button class="nav-button" id="clearAll" style="background:#2a2a2a;color:#d9e3f0">Clear Saved Data</button>
+          </div>
+          <p class="status">Tip: Press Ctrl/Cmd + P to print or save as PDF.</p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="navigation" aria-label="Section navigation">
+      <button id="prevBtn" class="nav-button" disabled>Previous</button>
+      <button id="nextBtn" class="nav-button">Accept Mission</button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ===== Utilities =====
+    const $ = (s)=>document.querySelector(s);
+    const $$ = (s)=>Array.from(document.querySelectorAll(s));
+    const byId = (id)=>document.getElementById(id);
+    const toast = (msg)=>{ const t=byId('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1300); };
+
+    // ===== Sections & Progress =====
+    const sections = $$('.content-section');
+    let current = 0;
+    const requiredIds = ['case1','case2','case3','case4','debrief'];
+    
+    // Track status for navigation guards
+    const sectionStatus = {
+        case1: { hasInput: false, hasChecked: false },
+        case2: { hasInput: false, hasChecked: false },
+        case3: { hasInput: false, hasChecked: false }, // Tracks the final analysis check
+        case4: { hasInput: false, hasChecked: false },
+        debrief: { hasInput: false, hasChecked: false }
+    };
+
+    // ===== NEW UTILITY FUNCTION =====
+    // This function finds the first input field in a section and focuses on it.
+    function focusFirstInput(sectionId) {
+      const section = byId(sectionId);
+      if (!section) return;
+      const firstInput = section.querySelector('textarea, input[type="text"], select');
+      if (firstInput) {
+        // A small delay ensures the section is visible before we try to focus
+        setTimeout(() => firstInput.focus(), 300); 
+      }
+    }
+
+    function showSection(index){
+      if(index<0) index=0; if(index>=sections.length) index=sections.length-1; current=index;
+      sections.forEach(s=>s.classList.remove('active'));
+      sections[current].classList.add('active');
+      sections[current].setAttribute('tabindex','-1');
+      sections[current].focus({preventScroll:true});
+      
+      // --- THIS IS THE NEW LINE THAT CALLS THE FUNCTION ---
+      focusFirstInput(sections[current].id);
+      
+      updateNavLabels();
+      updateProgress();
+      updateNextButtonState(); // Re-evaluate button state on section change
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+    function updateNavLabels(){
+      byId('prevBtn').disabled = current===0;
+      if(current===sections.length-2){ byId('nextBtn').textContent='Go to Final Debrief'; }
+      else if(current===sections.length-1){ byId('nextBtn').textContent='Finish Mission'; byId('nextBtn').disabled=true; byId('prevBtn').disabled=true; }
+      else { byId('nextBtn').textContent = current===0? 'Accept Mission':'Next Case File'; }
+    }
+    byId('prevBtn').addEventListener('click', ()=>showSection(current-1));
+    byId('nextBtn').addEventListener('click', ()=>showSection(current+1));
+
+    function updateProgress(){
+      const comp = loadJSON('completed',{});
+      requiredIds.forEach(id=>{ if(sectionHasInput(id)) comp[id]=true; });
+      saveJSON('completed', comp);
+      const done = requiredIds.filter(id=>comp[id]).length;
+      const pct = Math.round(done/requiredIds.length*100);
+      byId('progress').style.width = pct+'%';
+      const bar = document.querySelector('[role="progressbar"]');
+      bar.setAttribute('aria-valuenow', String(pct));
+      byId('statusText').textContent = `${done}/${requiredIds.length} case files completed`;
+    }
+    function sectionHasInput(id){
+      const sec = byId(id); if(!sec) return false; const inputs = sec.querySelectorAll('textarea,input[type="text"],input[type="url"],select');
+      return Array.from(inputs).some(el=>el.value && el.value.trim().length>0);
+    }
+
+    // ===== Navigation Guard Logic =====
+    function updateNextButtonState() {
+        const activeSectionId = sections[current].id;
+        const status = sectionStatus[activeSectionId];
+        const nextBtn = byId('nextBtn');
+        const statusText = byId('statusText');
+
+        if (activeSectionId === 'briefing' || activeSectionId === 'complete') {
+            nextBtn.disabled = activeSectionId === 'complete';
+            if (activeSectionId === 'briefing') statusText.textContent = 'Click "Accept Mission" to begin.';
+            return;
+        }
+
+        const canProceed = status.hasInput && status.hasChecked;
+        nextBtn.disabled = !canProceed;
+
+        if (!canProceed) {
+            if (!status.hasInput) {
+                statusText.textContent = 'Please answer the questions to proceed.';
+            } else if (!status.hasChecked) {
+                statusText.textContent = 'Please click "Check My Understanding" to proceed.';
+            }
+        } else {
+             updateProgress(); // Update progress text when allowed to proceed
+        }
+    }
+    
+    function updateSectionStatus(sectionId, hasInput, hasChecked) {
+        if (!sectionStatus[sectionId]) return;
+        if (hasInput !== undefined) sectionStatus[sectionId].hasInput = hasInput;
+        if (hasChecked !== undefined) sectionStatus[sectionId].hasChecked = hasChecked;
+        updateNextButtonState();
+    }
+
+    // ===== Timer (Start/Pause/Reset) =====
+    let remaining = 15*60, ticker=null, running=false;
+    function draw(){ const m=String(Math.floor(remaining/60)).padStart(2,'0'); const s=String(remaining%60).padStart(2,'0'); byId('timer').textContent=`${m}:${s}`; }
+    function tick(){ remaining--; draw(); if(remaining<=0){ pause(); toast('Time! Head to Mission Complete to export.'); showSection(sections.length-1); }}
+    function start(){ if(running) return; running=true; ticker=setInterval(tick,1000); byId('startPause').textContent='Pause'; byId('startPause').setAttribute('aria-pressed','true'); }
+    function pause(){ running=false; clearInterval(ticker); byId('startPause').textContent='Resume'; byId('startPause').setAttribute('aria-pressed','false'); }
+    function reset(){ pause(); remaining=15*60; draw(); byId('startPause').textContent='Start'; toast('Timer reset'); }
+    byId('startPause').addEventListener('click', ()=> running?pause():start());
+    byId('resetTimer').addEventListener('click', reset);
+    function restoreTimer(){ const saved = Number(localStorage.getItem('remaining')); if(Number.isFinite(saved) && saved>0) remaining = saved; draw(); }
+    function persistTimer(){ localStorage.setItem('remaining', String(remaining)); }
+    setInterval(()=>{ if(running){ persistTimer(); } }, 1000);
+
+    // ===== Autosave (localStorage) =====
+    function save(k,v){ localStorage.setItem(k,v); }
+    function load(k){ return localStorage.getItem(k); }
+    function saveJSON(k,obj){ save(k, JSON.stringify(obj)); }
+    function loadJSON(k,def={}){ try{ return JSON.parse(load(k)) ?? def }catch{ return def } }
+
+    const fields = [
+      'case1-answer','algo1','algo2','algo3','algo4','algo5','algo6',
+      'slop1','slop2','slop3','case3-analysis','case4-q1','case4-q2','final-answer'
+    ];
+    fields.forEach(id=>{
+      const el = byId(id); if(!el) return; const v = load(id); if(v!==null) el.value=v;
+      el.addEventListener('input', (e)=>{ 
+        save(id, e.target.value); 
+        const sectionId = el.closest('.content-section').id;
+        updateSectionStatus(sectionId, sectionHasInput(sectionId), undefined);
+      });
+    });
+    ['slop1','slop2','slop3'].forEach(id=>{ const el = byId(id); if(el){ const val = load(id); if(val!==null) el.value = val; el.addEventListener('change', e=>{ save(id, e.target.value); updateSectionStatus('case3', sectionHasInput('case3'), undefined); }); }});
+
+    // ===== Case 1 Checker =====
+    byId('checkCase1').addEventListener('click', ()=>{
+      const answer = byId('case1-answer').value.toLowerCase();
+      const feedback = byId('case1-feedback');
+      if (answer.includes('false')) {
+        feedback.textContent = '✅ Correct! They are not always reliable.';
+        feedback.style.color = 'var(--ok)';
+      } else if (answer.includes('true')) {
+        feedback.textContent = '⚠️ Not quite. The BTN episode showed they can be inaccurate.';
+        feedback.style.color = 'var(--warn)';
+      } else {
+        feedback.textContent = '❓ Make sure to start with a clear TRUE or FALSE.';
+        feedback.style.color = 'var(--accent-color)';
+      }
+      updateSectionStatus('case1', undefined, true);
+    });
+
+    // ===== Case 2 Checker =====
+    const algoAnswers = {
+      algo1: ['set of steps', 'step-by-step instructions', 'instructions', 'rules', 'process'],
+      algo2: ['recipe', 'a recipe', 'map', 'a map', 'instructions', 'rules'],
+      algo3: ['personalize', 'rank', 'predict', 'guess', 'show content'],
+      algo4: ['echo chambers', 'filter bubbles', 'bias', 'confirmation bias'],
+      algo5: ['only similar views', 'same opinions', 'repeating ideas', 'echoing'],
+      algo6: ['confirmation bias', 'narrow views', 'intolerance', 'less tolerant']
+    };
+    byId('checkCase2').addEventListener('click', ()=>{
+      let correctCount = 0;
+      for (const id in algoAnswers) {
+        const el = byId(id);
+        const userAnswer = el.value.toLowerCase().trim();
+        const isCorrect = algoAnswers[id].some(keyword => userAnswer.includes(keyword));
+        if (isCorrect) {
+          el.style.borderColor = 'var(--ok)';
+          correctCount++;
+        } else {
+          el.style.borderColor = 'var(--error)';
+        }
+      }
+      const feedback = byId('case2-feedback');
+      feedback.textContent = `${correctCount}/6 answers look good. Review the ones highlighted in red.`;
+      feedback.style.color = correctCount > 4 ? 'var(--ok)' : 'var(--warn)';
+      updateSectionStatus('case2', undefined, true);
+    });
+
+    // ===== Case 3 Checker (Matching) =====
+    const correct = { slop1:'B', slop2:'C', slop3:'A' };
+    byId('checkCase3').addEventListener('click', ()=>{
+      const a1 = byId('slop1').value.trim().toUpperCase();
+      const a2 = byId('slop2').value.trim().toUpperCase();
+      const a3 = byId('slop3').value.trim().toUpperCase();
+      let score = 0; if(a1===correct.slop1) score++; if(a2===correct.slop2) score++; if(a3===correct.slop3) score++;
+      byId('case3Result').textContent = `${score}/3 correct`;
+      byId('case3Result').style.color = score===3? 'var(--ok)' : score===2? 'var(--warn)' : 'var(--error)';
+      toast(score===3? 'Nice work!':'Check your matches.');
+      updateProgress();
+    });
+
+    // ===== Case 3 Checker (Analysis) =====
+    byId('checkCase3Analysis').addEventListener('click', ()=>{
+        const analysis = byId('case3-analysis').value.trim();
+        const feedback = byId('case3-analysis-feedback');
+        if(analysis.length > 20) {
+            feedback.textContent = '✅ Great job thinking critically about the impact on democracy!';
+            feedback.style.color = 'var(--ok)';
+        } else {
+            feedback.textContent = '💡 Add a bit more detail about why it could be dangerous.';
+            feedback.style.color = 'var(--warn)';
+        }
+        updateSectionStatus('case3', undefined, true);
+    });
+
+    // ===== Case 4 Checker =====
+    byId('checkCase4').addEventListener('click', ()=>{
+      const q1 = byId('case4-q1').value.trim();
+      const q2 = byId('case4-q2').value.trim();
+      const feedback = byId('case4-feedback');
+      if (q1.length > 10 && q2.length > 10) {
+        feedback.textContent = '✅ Excellent! You\'ve reflected on both the \'why\' and the \'how\'.';
+        feedback.style.color = 'var(--ok)';
+      } else {
+        feedback.textContent = '💡 Make sure you\'ve answered both questions.';
+        feedback.style.color = 'var(--warn)';
+      }
+      updateSectionStatus('case4', undefined, true);
+    });
+
+    // ===== Debrief Checker =====
+    byId('checkDebrief').addEventListener('click', ()=>{
+      const answer = byId('final-answer').value.trim();
+      const feedback = byId('debrief-feedback');
+      if (answer.length > 20) {
+        feedback.textContent = '✅ Fantastic! Having a personal takeaway is the most important part.';
+        feedback.style.color = 'var(--ok)';
+      } else {
+        feedback.textContent = '💡 What\'s the one thing you\'ll remember most?';
+        feedback.style.color = 'var(--warn)';
+      }
+      updateSectionStatus('debrief', undefined, true);
+    });
+
+    // ===== Export =====
+    function gather(){
+      const data = {
+        case1: byId('case1-answer').value,
+        case2: { algo1:byId('algo1').value, algo2:byId('algo2').value, algo3:byId('algo3').value, algo4:byId('algo4').value, algo5:byId('algo5').value, algo6:byId('algo6').value },
+        case3: { slop1:byId('slop1').value, slop2:byId('slop2').value, slop3:byId('slop3').value, analysis:byId('case3-analysis').value },
+        case4: { q1:byId('case4-q1').value, q2:byId('case4-q2').value },
+        debrief: byId('final-answer').value,
+        completed: loadJSON('completed',{}),
+        timestamp: new Date().toISOString()
+      }; return data;
+    }
+    function download(filename, content, type='text/plain'){
+      const blob = new Blob([content], {type});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download=filename; a.click(); URL.revokeObjectURL(url);
+    }
+    function exportTXT(){
+      const d = gather();
+      const lines = [
+        '# Operation: Media Literacy — Answers', `Saved: ${d.timestamp}`,'',
+        'Case 1:', d.case1,'',
+        'Case 2:', `- ${d.case2.algo1}`, `- ${d.case2.algo2}`, `- ${d.case2.algo3}`, `- ${d.case2.algo4}`, `- ${d.case2.algo5}`, `- ${d.case2.algo6}`,'',
+        'Case 3:', `- Slopaganda: ${d.case3.slop1}`, `- Propaganda: ${d.case3.slop2}`, `- AI Slop: ${d.case3.slop3}`, `- Analysis: ${d.case3.analysis}`,'',
+        'Case 4:', `- Why Her Way: ${d.case4.q1}`, `- Challenge: ${d.case4.q2}`,'',
+        'Debrief:', d.debrief
+      ].join('\n');
+      download('operation-media-literacy-answers.txt', lines);
+    }
+    function exportJSON(){ download('operation-media-literacy-answers.json', JSON.stringify(gather(),null,2), 'application/json'); }
+    function clearAll(){ if(confirm('Are you sure you want to clear all saved data? This cannot be undone.')){ localStorage.clear(); toast('Cleared saved data.'); updateProgress(); location.reload(); } }
+
+    byId('exportTXT').addEventListener('click', exportTXT);
+    byId('exportJSON').addEventListener('click', exportJSON);
+    byId('clearAll').addEventListener('click', clearAll);
+
+    // ===== Init =====
+    showSection(0); restoreTimer(); draw();
+  </script>
+</body>
+</html>
